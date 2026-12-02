@@ -3310,6 +3310,7 @@ async function fmAutomat(poz){
     const e={nazwa,ids:w.map(x=>x.id),ost,ile:w.length,prodId,zrodlo,kand,
       waga:(m&&parseFloat(m.waga_opak_g)>0)?parseFloat(m.waga_opak_g):(parsed.wagazOpak||0),
       zmiana:!!ost._zmiana,powod:ost._powod||'',zazn:false,skrocona:parsed.skrocona};
+    if(!(e.waga>0)&&e.prodId){const pp=fmProd(e.prodId);if(pp&&parseFloat(pp.waga_opak_g)>0)e.waga=parseFloat(pp.waga_opak_g);}   // brak wagi na fakturze -> weź wagę 1 szt z bazy produktów
     // domyślnie zaznaczamy tylko dawne przypisania z importu XML, i tylko gdy cena wygląda rozsądnie
     if(zrodlo==='dawne'){const o=fmOcena(e);e.zazn=o.ok&&!o.duza;}
     const st=stareWybory[nazwa];   // nie gub wyborów zrobionych przed odświeżeniem
@@ -3478,7 +3479,7 @@ function fmUstaw(i,pole,v){
   e._ruszane=true;
   if(pole==='waga')e.waga=parseFloat(v)||0;
   else if(pole==='zazn')e.zazn=!!v;
-  else if(pole==='prodId'){e.prodId=v;}
+  else if(pole==='prodId'){e.prodId=v;if(!(e.waga>0)){const pp=fmProd(v);if(pp&&parseFloat(pp.waga_opak_g)>0)e.waga=parseFloat(pp.waga_opak_g);}}
   if(pole!=='zazn'){const o=fmOcena(e);e.zazn=!!(e.prodId&&o.ok);}   // wybór produktu/wagi = chcę to zastosować
   fmRender();
 }
