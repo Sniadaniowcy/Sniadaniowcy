@@ -2803,7 +2803,8 @@ const DB_FIELDS=[
   {k:'weglowodany',label:'Węglowodany'},{k:'cukry',label:'Cukry'},
   {k:'bialka',label:'Białka'},{k:'sole',label:'Sól'},
   {k:'ilosc_zakupu',label:'Ilość zakupu'},{k:'jednostka',label:'Jednostka'},
-  {k:'waga_opak_g',label:'Waga opak. (g)'},{k:'cena_zakupu',label:'Cena zakupu (zł)'}
+  {k:'waga_opak_g',label:'Waga opak. (g)'},{k:'cena_zakupu',label:'Cena zakupu (zł)'},
+  {k:'faktury_nazwy',label:'Przypisane z faktur (nazwy)'}
 ];
 let csvRows=[], csvHeaders=[], csvMappings={};
 
@@ -2859,6 +2860,7 @@ function buildCSVModal(){
   const autoMatch=(header)=>{
     const h=header.toLowerCase().replace(/[^a-z0-9]/g,'');
     const matches={
+      faktury_nazwy:['przypisanezfaktur'],
       firma:['firma','company','brand'],
       nazwa:['nazwa','name','produkt','product','item'],
       pelny_sklad:['sklad','pelny','ingredients','ingredient','skladzniki'],
@@ -2941,6 +2943,7 @@ async function importCSV(){
       else prod[f]=f==='pelny_sklad'?v.toUpperCase():v;
     });
     if(!prod.nazwa) prod.nazwa=`Import ${ri+1}`;
+    prod._fakt=String(prod.faktury_nazwy||'').split('|').map(x=>x.trim()).filter(Boolean);delete prod.faktury_nazwy;
     toInsert.push(prod);
   });
 
@@ -2948,13 +2951,23 @@ async function importCSV(){
   const btn=document.querySelector('#csv-modal .bg');
   btn.textContent='⏳ Importuję…';btn.disabled=true;
   let ok=0,skip=0;
+  const nowePrzyp=[];
   for(const p of toInsert){
+    const nazwyFakt=p._fakt;delete p._fakt;
     const r=await ins('produkty',p);
-    if(r&&r[0]){PR.push(r[0]);ok++;}else skip++;
+    if(r&&r[0]){PR.push(r[0]);ok++;
+      // przypisania z faktur z pliku - tylko dla nazw, ktore nie sa jeszcze przypisane (nic nie jest nadpisywane)
+      nazwyFakt.forEach(n=>{if(!(FM.map||{})[n]&&!nowePrzyp.some(m=>m.nazwa_faktury===n))nowePrzyp.push(fmMapa(n,r[0].id,r[0].waga_opak_g,false,true));});
+    }else skip++;
+  }
+  let przypInfo='';
+  if(nowePrzyp.length&&!FM.brakTabel){
+    try{await fmZapiszMapowania(nowePrzyp);przypInfo=`, przypisano ${nowePrzyp.length} pozycji z faktur`;}
+    catch(e){console.warn(e);przypInfo=' (nie udało się zapisać przypisań z faktur)';}
   }
   btn.textContent='✅ Importuj do bazy';btn.disabled=false;
   closeCSV();renP();
-  nt(`✅ Zaimportowano ${ok} produktów${skip?`, pominięto ${skip}`:''}`);
+  nt(`✅ Zaimportowano ${ok} produktów${skip?`, pominięto ${skip}`:''}${przypInfo}`);
 }
 
 function closeCSV(){
