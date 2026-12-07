@@ -3628,10 +3628,17 @@ function exportCSV(){
   if(!PR.length){nt('Baza produktów jest pusta!');return;}
   const headers=['firma','nazwa','pelny_sklad','alergeny','moze_zawierac','kcal','tluszcze','tluszcze_nas','weglowodany','cukry','bialka','sole','ilosc_zakupu','jednostka','waga_opak_g','cena_zakupu'];
   const labels=['Firma','Nazwa','Pełny skład','Alergeny','Może zawierać','kcal','Tłuszcze','Tłuszcze nas.','Węglowodany','Cukry','Białka','Sól','Ilość zakupu','Jednostka','Waga opak. (g)','Cena zakupu (zł)'];
+  // kolumny informacyjne: jakie pozycje z faktur sa przypisane do produktu (przy imporcie CSV sa pomijane)
+  const powiaz=(typeof fmPowiazania==='function')?fmPowiazania():new Map();
+  const dostLog=new Map();   // produkt -> dostawca z ostatniej zastosowanej faktury
+  (FM.log||[]).slice().reverse().forEach(l=>{if(l.produkt_id&&l.dostawca)dostLog.set(String(l.produkt_id),l.dostawca);});
+  const extra=p=>({faktury_nazwy:(powiaz.get(p.id)||powiaz.get(String(p.id))||[]).join(' | '),faktury_dostawca:dostLog.get(String(p.id))||''});
+  headers.push('faktury_nazwy','faktury_dostawca');labels.push('Przypisane z faktur (nazwy)','Dostawca z faktur');
   const rows=[labels.join(';')];
   PR.forEach(p=>{
+    const ex=extra(p);
     const row=headers.map(h=>{
-      const v=p[h]??'';
+      const v=(h in ex)?ex[h]:(p[h]??'');
       const s=String(v).replace(/"/g,'""');
       return s.includes(';')||s.includes('"')||s.includes('\n')?`"${s}"`:s;
     });
