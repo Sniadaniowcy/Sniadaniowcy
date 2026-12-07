@@ -2858,17 +2858,17 @@ function buildCSVModal(){
   // Auto-match columns by name similarity
   csvMappings={};
   const autoMatch=(header)=>{
-    const h=header.toLowerCase().replace(/[^a-z0-9]/g,'');
+    const h=String(header).toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');   // polskie litery -> lacinskie (Tłuszcze, Sól, Białka...)
     const matches={
       faktury_nazwy:['przypisanezfaktur'],
       firma:['firma','company','brand'],
       nazwa:['nazwa','name','produkt','product','item'],
       pelny_sklad:['sklad','pelny','ingredients','ingredient','skladzniki'],
       alergeny:['alergen','allergen','alergeny'],
-      moze_zawierac:['moze','zawierac','mayzawierac','tracesy','traces'],
+      moze_zawierac:['moze','zawierac','mayzawierac','tracesy','traces','mozezawierac'],
       kcal:['kcal','kalorie','energia','energy','calories'],
-      tluszcze:['tluszcze','fat','tłuszcze','total fat'],
-      tluszcze_nas:['nasycone','saturated','nas','tłnas'],
+      tluszcze_nas:['nasycone','saturated','tluszczenas','tlnas','saturatedfat'],
+      tluszcze:['tluszcze','fat','totalfat'],
       weglowodany:['weglowodany','carbs','carbohydrate','weglo'],
       cukry:['cukry','sugars','sugar','cukier'],
       bialka:['bialka','protein','białka'],
