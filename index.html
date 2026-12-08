@@ -3003,6 +3003,10 @@ function parseNazwaFaktury(nazwa){
   else if(mDag) { wagazOpak = parseFloat(mDag[1].replace(',','.'))*10;   jednostka='dag'; }
   else if(mG)   { wagazOpak = parseFloat(mG[1].replace(',','.'));        jednostka='g'; }
 
+  // Zapis "18SZT=1SZT" = w jednej sztuce fakturowej jest 18 sztuk po podanej wadze (np. 18 tortilli po 90 g = 1620 g)
+  const mMn = nazwa.match(/(\d+)\s*SZT\s*[=\/]\s*1\s*SZT\b/i);
+  if(mMn && wagazOpak>0 && parseInt(mMn[1])>1) wagazOpak *= parseInt(mMn[1]);
+
   // Skróć nazwę: usuń nawiasy, kody, nazwy firm w {}
   skrocona = nazwa
     .replace(/\{[^}]+\}/g, '')       // usuń {FANEX}
