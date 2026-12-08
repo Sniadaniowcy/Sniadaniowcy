@@ -3369,6 +3369,8 @@ function fmRender(){
   let t=[];
   if(FM.auto.length)t.push(`<span style="color:var(--green);font-weight:600">✅ Automatycznie zaktualizowano ${fmCen(FM.auto.length)}</span> (szczegóły w historii poniżej)`);
   if(n)t.push(`<span style="color:var(--gold);font-weight:600">⏳ ${fmOdm(n,'pozycja czeka','pozycje czekają','pozycji czeka')} na Twoją decyzję</span>`+(nz?` — w tym <span style="color:var(--red);font-weight:600">${nz} z dużą zmianą ceny</span>`:''));
+  if(!FM.ostatnie){try{FM.ostatnie=JSON.parse(localStorage.getItem('fm_ostatnie')||'null');}catch(_){}}
+  if(FM.ostatnie&&FM.ostatnie.items&&FM.ostatnie.items.length)t.push(`<button class="btn bgh sm" onclick="fmCofnijOstatnie()">↩ Cofnij ostatnie zatwierdzenie (${FM.ostatnie.items.length} poz., ${new Date(FM.ostatnie.czas).toLocaleTimeString('pl',{hour:'2-digit',minute:'2-digit'})})</button>`);
   if(!FM.auto.length&&!n)t.push('✓ Wszystko aktualne — brak nowych faktur do przetworzenia.');
   if(FM.bezCeny)t.push(`<span style="color:var(--mu)">Pominięto ${FM.bezCeny} pozycji bez ceny (gratisy / korekty).</span>`);
   if(FM.blad)t.push('<span style="color:var(--red)">⚠️ '+fmEsc(FM.blad)+'</span>');
@@ -3384,7 +3386,8 @@ function fmRender(){
       sel.innerHTML='<option value="">🗑 Usuń wszystko od dostawcy…</option>'+Object.keys(d).sort((a,b)=>a.localeCompare(b,'pl')).map(n=>`<option value="${fmEsc(n)}">${fmEsc(n)} (${d[n]})</option>`).join('');}}
     document.getElementById('fm-tbody').innerHTML=widoczne.map(e=>{
       const i=FM.kolejka.indexOf(e),o=fmOcena(e),p=e.ost,ww=fmWartosc(p),szt=fmJedn(p.jednostka)==='szt';
-      const sel=`<select style="font-size:.8rem;width:100%;padding:5px 7px" onchange="fmUstaw(${i},'prodId',this.value)">
+      const sel=`<input type="search" placeholder="🔍 szukaj produktu…" autocomplete="off" oninput="fmFiltrProd(${i},this)" style="font-size:.78rem;width:100%;padding:4px 7px;margin-bottom:3px;box-sizing:border-box">
+      <select id="fm-sel-${i}" style="font-size:.8rem;width:100%;padding:5px 7px" onchange="fmUstaw(${i},'prodId',this.value)">
         <option value="">— wybierz produkt —</option>
         <option value="__ign"${e.prodId==='__ign'?' selected':''}>🚫 ignoruj zawsze (nie dotyczy food costu)</option>
         <option value="__new"${e.prodId==='__new'?' selected':''}>＋ dodaj jako nowy produkt</option>
@@ -3487,6 +3490,22 @@ async function fmUsunMape(i){
   }catch(e){nt('❌ Nie udało się cofnąć: '+e.message);}
 }
 
+// wyszukiwarka produktu w wierszu kolejki: wpisujesz fragment nazwy, lista pod spodem zawęża się do pasujących
+function fmNorm(t){return String(t||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function fmFiltrProd(i,inp){
+  const e=FM.kolejka[i],sel=document.getElementById('fm-sel-'+i);if(!e||!sel)return;
+  const tok=fmNorm(inp.value).split(/\s+/).filter(Boolean);
+  let lista=PR.filter(p=>!p.deleted_at).slice().sort((a,b)=>a.nazwa.localeCompare(b.nazwa,'pl'));
+  if(tok.length)lista=lista.filter(p=>{const n=fmNorm(p.nazwa);return tok.every(t=>n.includes(t));});
+  const razem=lista.length;
+  if(tok.length)lista=lista.slice(0,60);
+  const opt=p=>{const c=c1g(p);return `<option value="${fmEsc(p.id)}"${String(p.id)===e.prodId?' selected':''}>${fmEsc(p.nazwa)} — ${c>0?fmKg(c)+' / '+fmG(c):'brak ceny'}</option>`;};
+  sel.innerHTML='<option value="">— wybierz produkt —</option>'
+    +`<option value="__ign"${e.prodId==='__ign'?' selected':''}>🚫 ignoruj zawsze (nie dotyczy food costu)</option>`
+    +`<option value="__new"${e.prodId==='__new'?' selected':''}>＋ dodaj jako nowy produkt</option>`
+    +(tok.length?`<optgroup label="Wyniki wyszukiwania (${razem})">`+(lista.map(opt).join('')||'<option value="" disabled>brak pasujących produktów</option>')+'</optgroup>':lista.map(opt).join(''));
+  sel.size=tok.length?Math.min(8,lista.length+4):1;   // przy wyszukiwaniu lista rozwija się, żeby od razu kliknąć wynik
+}
 function fmUstaw(i,pole,v){
   const e=FM.kolejka[i];if(!e)return;
   e._ruszane=true;
@@ -3532,28 +3551,31 @@ async function fmZatwierdz(){
   if(podej.length&&!confirm('⚠ Podejrzane wartości ('+podej.length+'):\n\n'+podej.slice(0,6).map(z=>'• '+(z.e.skrocona||z.e.nazwa)+' — '+z.x.podejrzane).join('\n')+(podej.length>6?'\n• …':'')+'\n\nCzy na pewno zapisać (OK) czy wrócić i poprawić wagę/jednostkę (Anuluj)?'))return;
   btn.textContent='⏳ Zapisuję…';btn.disabled=true;
   let zmienione=0,ignor=0,bledy=0;const teraz=()=>new Date().toISOString();
+  const snap=[];   // zapis stanu sprzed zatwierdzenia - pozwala cofnac cale zatwierdzenie
   try{
     for(const e of wybrane){
       try{
         if(e.prodId==='__ign'){
+          snap.push({nazwa:e.nazwa,ids:e.ids,mapStare:FM.map[e.nazwa]||null,prodId:null,stare:null,nowyProd:false});
           await fmZapiszMapowania([fmMapa(e.nazwa,null,0,true,true)]);
           await fmPatchIds(e.ids,{status:'pominieta',zastosowano_at:teraz()});
           ignor++;continue;
         }
         const x=fmDaneZPozycji(e.ost,e.waga);
         if(x.powod){bledy++;continue;}
-        let prod;
+        let prod,nowyProd=false;
         if(e.prodId==='__new'){
           const nazwaN=(e.skrocona||e.nazwa).trim();
           prod=PR.find(p=>!p.deleted_at&&p.nazwa.toLowerCase()===nazwaN.toLowerCase());
           if(!prod){
             const res=await ins('produkty',{firma:'',nazwa:nazwaN,pelny_sklad:'',alergeny:'',moze_zawierac:'',kcal:0,tluszcze:0,tluszcze_nas:0,weglowodany:0,cukry:0,bialka:0,sole:0,waga_opak_g:0,...x.dane});
             if(!res||!res[0]){bledy++;continue;}
-            prod=res[0];PR.push(prod);
+            prod=res[0];PR.push(prod);nowyProd=true;
           }
         }else prod=fmProd(e.prodId);
         if(!prod){bledy++;continue;}
         const stare=c1g(prod);
+        snap.push({nazwa:e.nazwa,ids:e.ids,mapStare:FM.map[e.nazwa]||null,prodId:prod.id,stare:{cena_zakupu:prod.cena_zakupu,ilosc_zakupu:prod.ilosc_zakupu,jednostka:prod.jednostka,waga_opak_g:prod.waga_opak_g},nowyProd});
         await fmZapiszMapowania([fmMapa(e.nazwa,prod.id,e.waga,false,true)]);
         await dbU('produkty',prod.id,x.dane);
         Object.assign(prod,x.dane);
@@ -3564,6 +3586,7 @@ async function fmZatwierdz(){
       }catch(err){console.error('fmZatwierdz:',e.nazwa,err);bledy++;}
     }
     if(zmienione){await rcB();renP();}
+    if(snap.length){FM.ostatnie={czas:new Date().toISOString(),items:snap};try{localStorage.setItem('fm_ostatnie',JSON.stringify(FM.ostatnie));}catch(_){}}
     const msg=[zmienione&&`zaktualizowano ${fmCen(zmienione)}`,ignor&&`ignorowane: ${ignor}`,bledy&&`błędy: ${bledy}`].filter(Boolean).join(', ');
     nt((bledy&&!zmienione&&!ignor?'❌ ':'✅ ')+msg+(zmienione?' — dania przeliczone':''));
   }finally{
@@ -3572,6 +3595,30 @@ async function fmZatwierdz(){
     if(!FM.auto.length)FM.auto=zachowaj;
     fmRender();
   }
+}
+// Cofnięcie całego ostatniego zatwierdzenia: ceny produktów wracają do stanu sprzed, przypisania znikają (lub wracają stare),
+// a pozycje wracają do kolejki.
+async function fmCofnijOstatnie(){
+  const o=FM.ostatnie;if(!o||!o.items.length)return;
+  if(!confirm('Cofnąć ostatnie zatwierdzenie ('+o.items.length+' pozycji)?\n\nCeny produktów wrócą do poprzednich wartości, przypisania do faktur zostaną usunięte, a pozycje wrócą do kolejki.'))return;
+  let ok=0,bl=0;
+  for(const it of o.items){
+    try{
+      if(it.prodId&&it.stare){
+        const prod=fmProd(it.prodId);
+        if(prod){await dbU('produkty',prod.id,it.stare);Object.assign(prod,it.stare);}
+        if(it.nowyProd&&prod){await dbU('produkty',prod.id,{deleted_at:new Date().toISOString()});prod.deleted_at=new Date().toISOString();}
+      }
+      if(it.mapStare)await fmZapiszMapowania([it.mapStare]);
+      else{const r=await fetch(`${SU}/rest/v1/faktury_mapowania?nazwa_faktury=eq.${encodeURIComponent(it.nazwa)}`,{method:'DELETE',headers:H,mode:'cors'});if(!r.ok)throw new Error('HTTP '+r.status);delete FM.map[it.nazwa];}
+      await fmPatchIds(it.ids,{status:'nowa',produkt_id:null,stara_cena_1g:null,nowa_cena_1g:null,zastosowano_at:null});
+      ok++;
+    }catch(err){console.error('fmCofnij:',it.nazwa,err);bl++;}
+  }
+  FM.ostatnie=null;try{localStorage.removeItem('fm_ostatnie');}catch(_){}
+  await rcB();renP();
+  nt((bl?'⚠ ':'↩️ ')+`Cofnięto ${ok} pozycji`+(bl?`, błędy: ${bl}`:'')+' — wróciły do kolejki');
+  await fmInit();
 }
 // sprawdzaj nowe faktury także w trakcie pracy (co 15 minut)
 setInterval(()=>{if(AUTH_TOKEN&&!FM.brakTabel&&document.visibilityState==='visible')fmInit();},15*60*1000);
