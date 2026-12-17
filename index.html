@@ -4203,12 +4203,12 @@ function prDziekuje(){
   }
   document.querySelectorAll('.pr-dz').forEach(x=>x.remove());
   const w=document.createElement('div');w.className='pr-dz';
-  w.setAttribute('style','position:fixed;left:50%;top:50%;margin:-150px 0 0 -150px;width:300px;z-index:99999;pointer-events:none;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 12px 50px rgba(0,0,0,.6);animation:prDzIn .35s ease-out forwards');
+  w.setAttribute('style','position:fixed;left:50%;top:50%;margin:-190px 0 0 -190px;width:380px;max-width:92vw;z-index:99999;pointer-events:none;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 12px 50px rgba(0,0,0,.6);animation:prDzIn .3s ease-out forwards');
   w.innerHTML=`<img src="${PR_DZIEKI_IMG[Math.floor(Math.random()*PR_DZIEKI_IMG.length)]}" style="display:block;width:100%;height:auto">
-    <div style="position:absolute;left:0;right:0;bottom:8px;text-align:center;font:800 1.5rem/1.1 'DM Sans',system-ui,sans-serif;color:#ff5fa2;-webkit-text-stroke:5px #fff;paint-order:stroke fill;text-shadow:0 2px 0 #fff">Dziękiiiii &lt;3!!!!!</div>`;
+    <div style="position:absolute;left:0;right:0;bottom:8px;text-align:center;font:800 1.9rem/1.1 'DM Sans',system-ui,sans-serif;color:#ff5fa2;-webkit-text-stroke:5px #fff;paint-order:stroke fill;text-shadow:0 2px 0 #fff">Dziękiiiii &lt;3!!!!!</div>`;
   document.body.appendChild(w);
-  setTimeout(()=>{w.style.animation='prDzOut .5s ease-in forwards';},2000);
-  setTimeout(()=>w.remove(),2550);
+  setTimeout(()=>{w.style.animation='prDzOut .3s ease-in forwards';},1500);
+  setTimeout(()=>w.remove(),1850);
 }
 async function prZrobione(id,zrobione){
   try{
@@ -4239,7 +4239,7 @@ function prRender(){
   if(PR_S.min){
     box.setAttribute('style',st);
     box.innerHTML=`<style>@keyframes prPulse{0%{box-shadow:0 0 0 0 rgba(237,179,19,.7)}70%{box-shadow:0 0 0 16px rgba(237,179,19,0)}100%{box-shadow:0 0 0 0 rgba(237,179,19,0)}}</style>
-      <button onclick="prPrzelacz()" title="Prośby do drugiej osoby" style="cursor:pointer;border:none;background:${otwarte.length?'var(--ac,#edb313)':'#3a3f4d'};color:${otwarte.length?'#111':'#e8e8ee'};padding:12px 20px;border-radius:999px;font-size:.98rem;font-weight:700;box-shadow:0 6px 22px rgba(0,0,0,.5);display:flex;gap:9px;align-items:center;${otwarte.length?'animation:prPulse 2s infinite':''}">📝 Prośby${otwarte.length?`<span style="background:#111;color:var(--ac,#edb313);border-radius:999px;padding:1px 9px;font-weight:800;font-size:.86rem">${otwarte.length}</span>`:''}</button>`;
+      <button onclick="prPrzelacz()" title="Prośby do drugiej osoby" style="cursor:pointer;border:none;background:${otwarte.length?'var(--ac,#edb313)':'#3a3f4d'};color:${otwarte.length?'#111':'#e8e8ee'};padding:12px 20px;border-radius:999px;font-size:.98rem;font-weight:700;box-shadow:0 6px 22px rgba(0,0,0,.5);display:flex;gap:9px;align-items:center;${otwarte.length?'animation:prPulse 2s infinite':''}">Prośby 🥹🫶${otwarte.length?`<span style="background:#111;color:var(--ac,#edb313);border-radius:999px;padding:1px 9px;font-weight:800;font-size:.86rem">${otwarte.length}</span>`:''}</button>`;
     return;
   }
   const wiersz=(x,ok)=>`<div style="display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--bd,#2a2f3a)">
@@ -4260,7 +4260,7 @@ function prRender(){
   }
   const wpisane=(document.getElementById('pr-nowa')||{}).value||'';
   box.setAttribute('style',st+'width:min(340px,92vw);background:var(--bg2,#161a22);color:var(--tx,#e8e8ee);border:2px solid var(--ac,#edb313);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.6);padding:0 12px 10px;overflow:hidden');
-  box.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin:0 -12px 8px;padding:9px 12px;background:var(--ac,#edb313);color:#111"><b style="font-size:.95rem">📝 Prośby${otwarte.length?` (${otwarte.length})`:''}</b><button onclick="prPrzelacz()" title="Zminimalizuj" style="background:rgba(0,0,0,.15);border:none;border-radius:6px;cursor:pointer;color:#111;font-size:1.05rem;line-height:1;padding:2px 9px;font-weight:700">—</button></div>`+tresc;
+  box.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin:0 -12px 8px;padding:9px 12px;background:var(--ac,#edb313);color:#111"><b style="font-size:.95rem">Prośby 🥹🫶${otwarte.length?` (${otwarte.length})`:''}</b><button onclick="prPrzelacz()" title="Zminimalizuj" style="background:rgba(0,0,0,.15);border:none;border-radius:6px;cursor:pointer;color:#111;font-size:1.05rem;line-height:1;padding:2px 9px;font-weight:700">—</button></div>`+tresc;
   const ta=document.getElementById('pr-nowa');if(ta&&wpisane)ta.value=wpisane;
 }
 function prInit(){
